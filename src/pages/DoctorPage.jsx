@@ -30,7 +30,9 @@ import {
   CHRONIC_CONDITIONS,
   CIE10_CATALOG,
   DIAGNOSIS_TYPES,
+  FAMILY_HISTORY_CONDITIONS,
   MEDICATIONS_CATALOG,
+  ROS_SYSTEMS,
   checkFirstPersonAnamnesis,
 } from '../data/medicalCatalogs';
 import { apiDownloadPdf, apiRequest } from '../services/api';
@@ -84,6 +86,11 @@ export default function DoctorPage() {
   const [antChronic, setAntChronic] = useState([]);
   const [antChronicOther, setAntChronicOther] = useState('');
   const [antObservations, setAntObservations] = useState('');
+
+  const [antFamily, setAntFamily] = useState({});
+  const [antFamilyOther, setAntFamilyOther] = useState('');
+  const [ros, setRos] = useState({});
+  const [rosNotes, setRosNotes] = useState('');
 
   const [prescriptions, setPrescriptions] = useState([]);
   const [medSearch, setMedSearch] = useState('');
@@ -346,6 +353,14 @@ export default function DoctorPage() {
     setAntChronic((prev) => (prev.includes(val) ? prev.filter((x) => x !== val) : [...prev, val]));
   };
 
+  const setFamilyAnswer = (key, value) => {
+    setAntFamily((prev) => ({ ...prev, [key]: prev[key] === value ? '' : value }));
+  };
+
+  const setRosAnswer = (key, value) => {
+    setRos((prev) => ({ ...prev, [key]: prev[key] === value ? '' : value }));
+  };
+
   const fillClinicalTemplate = () => {
     setAnamnesis(
       'Paciente refiere cefalea pulsátil hemicraneal de 48 horas de evolución acompañada de fotofobia leve y malestar general, sin presencia de náuseas ni fiebre.'
@@ -365,6 +380,17 @@ export default function DoctorPage() {
         indications: 'Tomar 1 tableta por vía oral cada 8 horas por 4 días después de los alimentos.',
       },
     ]);
+    setAntFamily({
+      cardiopatias: 'si',
+      diabetes: 'no',
+      hta: 'si',
+      cancer: 'no',
+      tuberculosis: 'no',
+      mentales: 'no',
+    });
+    setAntFamilyOther('Padre con cardiopatía hipertensiva; madre con HTA. Sin otros antecedentes de importancia.');
+    setRos(Object.fromEntries(ROS_SYSTEMS.map((sys) => [sys.value, 'sin_patologia'])));
+    setRosNotes('');
   };
 
   const handleCompleteSubmit = async (e) => {
@@ -394,6 +420,14 @@ export default function DoctorPage() {
       ant_chronic: antChronic,
       ant_chronic_other: antChronic.includes('otra') && antChronicOther.trim() ? antChronicOther.trim() : null,
       ant_observations: antObservations.trim() || null,
+      ant_family: Object.fromEntries(
+        Object.entries(antFamily).filter(([, value]) => value === 'si' || value === 'no')
+      ),
+      ant_family_other: antFamilyOther.trim() || null,
+      ros: Object.fromEntries(
+        Object.entries(ros).filter(([, value]) => value === 'sin_patologia' || value === 'alterado')
+      ),
+      ros_notes: Object.values(ros).includes('alterado') ? rosNotes.trim() || null : null,
       prescriptions: prescriptions.map((p) => ({
         generic_name: p.generic_name.trim(),
         concentration: p.concentration.trim(),
@@ -1099,6 +1133,132 @@ export default function DoctorPage() {
                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
               />
             </div>
+          </div>
+
+          {/* Bloque F: Antecedentes Familiares */}
+          <div className="clinical-panel p-5 sm:p-6 space-y-4">
+            <div className="border-b border-slate-100 pb-3">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-teal-700">
+                Sección F · Antecedentes Heredofamiliares
+              </span>
+              <h2 className="font-bold text-sm sm:text-base text-slate-900">Antecedentes Familiares</h2>
+              <p className="text-[11px] text-slate-500 mt-1">
+                Selecciona Sí o No por cada condición. Se imprime en el Formulario 002.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+              {FAMILY_HISTORY_CONDITIONS.map((cond) => {
+                const current = antFamily[cond.value];
+                return (
+                  <div
+                    key={cond.value}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2"
+                  >
+                    <span className="text-xs font-semibold text-slate-700">{cond.label}</span>
+                    <div className="flex gap-1">
+                      {[
+                        ['si', 'Sí'],
+                        ['no', 'No'],
+                      ].map(([val, text]) => (
+                        <button
+                          key={val}
+                          type="button"
+                          onClick={() => setFamilyAnswer(cond.value, val)}
+                          aria-pressed={current === val}
+                          className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold transition cursor-pointer ${
+                            current === val
+                              ? val === 'si'
+                                ? 'bg-amber-100 border-amber-400 text-amber-900'
+                                : 'bg-teal-600 border-teal-600 text-white'
+                              : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
+                          }`}
+                        >
+                          {text}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Otros antecedentes familiares
+              </label>
+              <input
+                type="text"
+                maxLength={300}
+                value={antFamilyOther}
+                onChange={(e) => setAntFamilyOther(e.target.value)}
+                placeholder="Ej: Padre con cardiopatía hipertensiva; madre con HTA."
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+
+          {/* Bloque G: Revisión Actual de Órganos y Sistemas */}
+          <div className="clinical-panel p-5 sm:p-6 space-y-4">
+            <div className="border-b border-slate-100 pb-3">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-teal-700">
+                Sección G · Revisión por Sistemas
+              </span>
+              <h2 className="font-bold text-sm sm:text-base text-slate-900">
+                Revisión Actual de Órganos y Sistemas
+              </h2>
+              <p className="text-[11px] text-slate-500 mt-1">
+                Marca &quot;Sin patología&quot; o &quot;Con hallazgo&quot; por sistema. Se imprime en el Formulario 002.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+              {ROS_SYSTEMS.map((sys) => {
+                const current = ros[sys.value];
+                return (
+                  <div
+                    key={sys.value}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2"
+                  >
+                    <span className="text-xs font-semibold text-slate-700">{sys.label}</span>
+                    <div className="flex gap-1">
+                      {[
+                        ['sin_patologia', 'Sin patología'],
+                        ['alterado', 'Con hallazgo'],
+                      ].map(([val, text]) => (
+                        <button
+                          key={val}
+                          type="button"
+                          onClick={() => setRosAnswer(sys.value, val)}
+                          aria-pressed={current === val}
+                          className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold transition cursor-pointer ${
+                            current === val
+                              ? val === 'sin_patologia'
+                                ? 'bg-teal-600 border-teal-600 text-white'
+                                : 'bg-amber-100 border-amber-400 text-amber-900'
+                              : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
+                          }`}
+                        >
+                          {text}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            {Object.values(ros).includes('alterado') && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Hallazgos de la revisión por sistemas
+                </label>
+                <textarea
+                  rows={2}
+                  maxLength={2000}
+                  value={rosNotes}
+                  onChange={(e) => setRosNotes(e.target.value)}
+                  placeholder="Describe los hallazgos encontrados por sistema."
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+            )}
           </div>
 
           {/* Bloque I: Prescripciones / Receta médica */}

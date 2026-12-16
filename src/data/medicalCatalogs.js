@@ -20,6 +20,27 @@ export const CHRONIC_CONDITIONS = [
   { value: 'otra', label: 'Otra condición crónica' },
 ];
 
+export const FAMILY_HISTORY_CONDITIONS = [
+  { value: 'cardiopatias', label: 'Cardiopatías' },
+  { value: 'diabetes', label: 'Diabetes' },
+  { value: 'hta', label: 'HTA' },
+  { value: 'cancer', label: 'Cáncer' },
+  { value: 'tuberculosis', label: 'Tuberculosis' },
+  { value: 'mentales', label: 'Enf. Mentales' },
+];
+
+export const ROS_SYSTEMS = [
+  { value: 'sentidos', label: 'Órganos de los Sentidos' },
+  { value: 'respiratorio', label: 'Respiratorio' },
+  { value: 'cardiovascular', label: 'Cardiovascular' },
+  { value: 'digestivo', label: 'Digestivo' },
+  { value: 'genitourinario', label: 'Genito Urinario' },
+  { value: 'musculoesqueletico', label: 'Músculo Esquelético' },
+  { value: 'endocrino', label: 'Endocrino' },
+  { value: 'hemolinfatico', label: 'Hemo Linfático' },
+  { value: 'nervioso', label: 'Nervioso' },
+];
+
 export const CIE10_CATALOG = [
   { code: 'A09', description: 'Diarrea y gastroenteritis de presunto origen infeccioso' },
   { code: 'A15', description: 'Tuberculosis respiratoria confirmada bacteriológicamente' },
